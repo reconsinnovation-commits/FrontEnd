@@ -1,98 +1,164 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+// LoginScreen.tsx
+import React, { useState, useCallback } from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+} from 'react-native';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+type Props = {
+  onLogin?: (email: string, password: string) => void;
+  title?: string;
+};
 
-export default function HomeScreen() {
+const isValidEmail = (email: string) =>
+  /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/.test(email);
+
+const LoginScreen: React.FC<Props> = ({ onLogin, title = 'LOG IN' }) => {
+  const [email, setEmail] = useState<string>('');
+  const [password, setPassword] = useState<string>('');
+  const [showPassword, setShowPassword] = useState<boolean>(false);
+  const [loading, setLoading] = useState<boolean>(false);
+
+  const handleSubmit = useCallback(() => {
+    if (!email.trim() || !password) {
+      Alert.alert('กรุณากรอกอีเมลและรหัสผ่าน');
+      return;
+    }
+    if (!isValidEmail(email.trim())) {
+      Alert.alert('รูปแบบอีเมลไม่ถูกต้อง');
+      return;
+    }
+
+    setLoading(true);
+    // จำลองการล็อกอิน (จริงๆ ให้เรียก API ที่นี่)
+    setTimeout(() => {
+      setLoading(false);
+      Alert.alert('ล็อกอินสำเร็จ', `ยินดีต้อนรับ ${email}`);
+      onLogin?.(email.trim(), password);
+    }, 800);
+  }, [email, password, onLogin]);
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    <KeyboardAvoidingView
+      style={styles.flex}
+      behavior={Platform.select({ ios: 'padding', android: undefined })}
+    >
+      <View style={styles.container}>
+        <Text style={styles.title}>{title}</Text>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+        <TextInput
+          style={styles.input}
+          placeholder="Email"
+          placeholderTextColor="#999"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          value={email}
+          onChangeText={setEmail}
+          returnKeyType="next"
+          accessible
+          accessibilityLabel="email input"
+        />
+
+        <View style={styles.passwordRow}>
+          <TextInput
+            style={[styles.input, { marginBottom: 0, flex: 1 }]}
+            placeholder="Password"
+            placeholderTextColor="#999"
+            secureTextEntry={!showPassword}
+            value={password}
+            onChangeText={setPassword}
+            autoCapitalize="none"
+            returnKeyType="done"
+            accessible
+            accessibilityLabel="password input"
+          />
+          <TouchableOpacity
+            style={styles.showBtn}
+            onPress={() => setShowPassword((s) => !s)}
+            accessibilityRole="button"
+            accessibilityLabel="toggle password visibility"
+          >
+            <Text style={styles.showBtnText}>{showPassword ? 'ซ่อน' : 'แสดง'}</Text>
+          </TouchableOpacity>
+        </View>
+
+        <TouchableOpacity
+          style={[styles.button, loading && styles.buttonDisabled]}
+          onPress={handleSubmit}
+          disabled={loading}
+          accessibilityRole="button"
+          accessibilityLabel="login button"
+        >
+          <Text style={styles.buttonText}>{loading ? 'กำลังเข้า...' : 'GET START'}</Text>
+        </TouchableOpacity>
+      </View>
+    </KeyboardAvoidingView>
   );
-}
+};
 
 const styles = StyleSheet.create({
-  titleContainer: {
+  flex: { flex: 1 },
+  container: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: 28,
+    backgroundColor: '#F5F6FA',
+  },
+  title: {
+    alignSelf: 'center',
+    fontSize: 22,
+    fontWeight: '700',
+    marginBottom: 36,
+    letterSpacing: 1,
+  },
+  input: {
+    height: 50,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderColor: '#DDD',
+    borderRadius: 28,
+    marginBottom: 16,
+    backgroundColor: '#FFF',
+    fontSize: 16,
+  },
+  passwordRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    marginBottom: 20,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  showBtn: {
+    marginLeft: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  showBtnText: {
+    fontSize: 14,
+    color: '#007AFF',
+    fontWeight: '600',
+  },
+  button: {
+    backgroundColor: '#007AFF',
+    height: 50,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 8,
+  },
+  buttonDisabled: {
+    opacity: 0.7,
+  },
+  buttonText: {
+    color: '#FFF',
+    fontSize: 18,
+    fontWeight: '700',
+    letterSpacing: 1,
   },
 });
+
+export default LoginScreen;
